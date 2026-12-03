@@ -126,6 +126,10 @@ function defaults(){
    sensors:[...g3(0,'Góc phòng, khu vực bảo quản thuốc độc'),...g3(1,'Gần tủ thuốc nghiên cứu'),...g3(2,'Gần cửa ra vào'),...g3(3,'Tủ nghiện –hướng thần'),...g3(4,'Tủ thuốc độc'),...g3(5,'Góc phòng, khu vực bảo quản thuốc kháng sinh')]}),
   nk({id:'k3',mark:'X',short:'VacXin',name:'Kho Vắc xin',unit:'Kho vắc xin',doer:'Huỳnh Thị Hồng Vân',
    sensors:[...g3(0,'Góc phòng, khu vực bảo quản vắc xin'),...g3(1,'Bên phải cửa ra vào'),...g3(2,'Bên trái cửa ra vào'),...g3(3,'Khu vực bảo quản thuốc chương trình')]}),
+  nk({id:'k4',maxDelta:8,mark:'X',short:'DongY',name:'Kho đông y',unit:'Kho đông y',doer:'Huỳnh Thị Minh Thảo',
+   sensors:[...g3(0,'Kệ dược liệu, gần cửa nhập hàng'),...g3(1,'Kệ dược liệu, gần cửa ra'),...g3(2,'Kệ đông y thành phẩm, gần khu vực cấp phát'),...g3(3,'Kệ đông y thành phẩm, gần cửa nhập hàng')]}),
+  nk({id:'k5',maxDelta:3,mark:'X',short:'DichTruyen',name:'Kho Dịch truyền',unit:'Kho dịch truyền',doer:'Dư Thị Bích Ngọc',
+   sensors:[...g3(0,'Tường bên trái cửa ra vào'),...g3(1,'Tường đối diện kệ sắt gần cửa ra vào'),...g3(2,'Tường đối diện cửa ra vào'),...g3(3,'Kệ sắt gần cửa ra vào')]}),
   fk('f1','TL_KhangSinh','Kho thuốc nội trú - Tủ lạnh kháng sinh','Tủ lạnh kháng sinh',fr(F135),'Dương Thị Diệu Oanh'),
   fk('f2','TL_ThuocDoc','Kho thuốc nội trú - Tủ lạnh thuốc độc','Tủ lạnh thuốc độc',fr(F135),'Huỳnh Thị Hồng Vân'),
   fk('f3','TL_ThuocOng1','Kho thuốc nội trú - Tủ lạnh thuốc ống 1','Tủ lạnh thuốc ống 1',fr(F135),'Phạm Thị Hoài Thương'),
@@ -242,7 +246,7 @@ function expXlsx(list,fname){
 const posText=(k,s)=>k.type==='fridge'?`${s.floor} – ${s.pos}`:`${s.desc} (cao ${s.h}m)`;
 
 /* ===================== SƠ ĐỒ VẼ BẰNG CODE (khớp file gốc) ===================== */
-const DIAGN={k1:'nt',k2:'pm',k3:'vx'}, DIAGF={f1:'5',f2:'5',f3:'5',f4:'5',f5:'4',f8:'4',f6:'vx1',f7:'vx2'};
+const DIAGN={k1:'nt',k2:'pm',k3:'vx',k4:'dy',k5:'dc'}, DIAGF={f1:'5',f2:'5',f3:'5',f4:'5',f5:'4',f8:'4',f6:'vx1',f7:'vx2'};
 function drawDiag(k){
   const S=4,cv=document.createElement('canvas'),fr=k.type==='fridge',OR='#ED7D31',FONT='"Times New Roman","Liberation Serif",serif';
   let W,H,draw;
@@ -250,16 +254,26 @@ function drawDiag(k){
     if(lb!==''){c.fillStyle=col;c.font=(fr?'':'bold ')+'10px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(lb,x,y+.5)}};
   const txt=(c,t,x,y,sz,b,al)=>{c.fillStyle='#000';c.font=(b?'bold ':'')+sz+'px '+FONT;c.textAlign=al||'center';c.textBaseline='middle';c.fillText(t,x,y)};
   if(!fr){
-    const t=k.diag||DIAGN[k.id]||'nt',RW={nt:397,pm:370,vx:386.5}[t]||397,RH=180.5,X=52,Y=10;W=X+RW+6;H=RH+2*Y;
+    const t=k.diag||DIAGN[k.id]||'nt',RW={nt:397,pm:370,vx:386.5,dy:259,dc:397}[t]||397,RH={dy:180,dc:197}[t]||180.5,X=52,Y=10;W=X+RW+(t==='dy'?62:6);H=RH+2*Y;
     const P={nt:[['A',.156,.125],['B',.537,.125],['C',.924,.125],['F',.154,.87],['E',.549,.88],['D',.929,.88]],
              pm:[['D',.09,.13],['E',.526,.12],['F',.922,.105],['C',.097,.87],['B',.538,.87],['A',.93,.885]],
-             vx:[['A',.09,.12],['D',.91,.12],['B',.095,.88],['C',.935,.87]]}[t]||[];
+             vx:[['A',.09,.12],['D',.91,.12],['B',.095,.88],['C',.935,.87]],
+             dy:[['B',.087,.115],['A',.89,.125],['C',.08,.885],['D',.726,.87]],
+             dc:[['A',.06,.25],['B',.505,.136],['C',.931,.498],['D',.509,.852]]}[t]||[];
     draw=c=>{
       c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#000';c.lineWidth=1;c.strokeRect(X,Y,RW,RH);
-      const arrow=(my,tx,ty)=>{c.fillStyle='#fff';c.beginPath();c.moveTo(X-28,my-15);c.lineTo(X-2,my-15);c.lineTo(X-2,my-31);c.lineTo(X+10,my);c.lineTo(X-2,my+31);c.lineTo(X-2,my+15);c.lineTo(X-28,my+15);c.closePath();c.fill();c.stroke();
-        txt(c,'Cửa',X+8,ty,12);txt(c,'vào',X+8,ty+15,12)};
-      if(t==='nt'){arrow(Y+46,0,Y+22);c.fillStyle='#fff';c.fillRect(X-28,Y+86,36,69);c.strokeRect(X-28,Y+86,36,69);txt(c,'Cửa cấp phát',X-9,Y+100,12);txt(c,'thuốc',X-9,Y+115,12)}
+      const arrow=(my,tx,ty)=>{c.fillStyle='#fff';c.beginPath();c.moveTo(X-44,my-15);c.lineTo(X-2,my-15);c.lineTo(X-2,my-31);c.lineTo(X+10,my);c.lineTo(X-2,my+31);c.lineTo(X-2,my+15);c.lineTo(X-44,my+15);c.closePath();c.fill();c.stroke();
+        txt(c,'Cửa',X-23,my-7,12);txt(c,'vào',X-23,my+8,12)};
+      if(t==='nt'){arrow(Y+46,0,Y+22);c.fillStyle='#fff';c.fillRect(X-44,Y+86,52,69);c.strokeRect(X-44,Y+86,52,69);['Cửa','cấp','phát','thuốc'].forEach((w,n)=>txt(c,w,X-18,Y+98+n*15,12))}
       if(t==='pm')arrow(Y+122,0,Y+98);
+      if(t==='dy'){const xr=X+RW,ml=Y+56,mr=Y+69;c.fillStyle='#fff';
+        c.beginPath();c.moveTo(X,ml-16);c.lineTo(X-36,ml-16);c.lineTo(X-36,ml-34);c.lineTo(X-50,ml);c.lineTo(X-36,ml+34);c.lineTo(X-36,ml+16);c.lineTo(X,ml+16);c.closePath();c.fill();c.stroke();
+        txt(c,'Lối',X-18,ml-8,12);txt(c,'ra',X-18,ml+8,12);
+        c.fillStyle='#fff';c.beginPath();c.moveTo(xr,mr);c.lineTo(xr+12,mr-34);c.lineTo(xr+12,mr-20);c.lineTo(xr+56,mr-20);c.lineTo(xr+56,mr+20);c.lineTo(xr+12,mr+20);c.lineTo(xr+12,mr+34);c.closePath();c.fill();c.stroke();
+        txt(c,'Lối',xr+34,mr-14,12);txt(c,'nhập',xr+34,mr,12);txt(c,'hàng',xr+34,mr+14,12)}
+      if(t==='dc'){const my=Y+140;c.fillStyle='#fff';
+        c.beginPath();c.moveTo(X-20,my-27);c.lineTo(X+17,my-27);c.lineTo(X+17,my-52);c.lineTo(X+30,my);c.lineTo(X+17,my+52);c.lineTo(X+17,my+27);c.lineTo(X-20,my+27);c.closePath();c.fill();c.stroke();
+        txt(c,'Cửa',X-1,my-16,12);txt(c,'Ra',X-1,my,12);txt(c,'vào',X-1,my+16,12)}
       if(t==='vx')arrow(Y+60,0,Y+36);
       P.forEach(p=>circ(c,X+p[1]*RW,Y+p[2]*RH,p[0],'#000'));
     };
@@ -364,7 +378,7 @@ function expWord(list,fname){
     ch.push(P('BÁO CÁO ĐÁNH GIÁ',{b:1,al:AL.CENTER,bf:120,af:f?120:0,ln:312}),P(f?'ĐỘ ĐỒNG ĐỀU NHIỆT ĐỘ TRONG TỦ LẠNH':'ĐỘ ĐỒNG ĐỀU NHIỆT ĐỘ TRONG KHO',{b:1,al:AL.CENTER,bf:f?120:0,af:120,ln:312}));
     ch.push(hd('1','Mục đích yêu cầu:'),P(`Nhằm đánh giá đồng đều nhiệt độ ${f?'tủ lạnh':'trong kho'}, đồng thời xác định vị trí để đặt nhiệt kế tự ghi.`,Object.assign({al:AL.JUSTIFIED,ind:{firstLine:f?360:284}},S3)));
     ch.push(hd('2','Chuẩn bị trước thẩm đinh:'),it('a.','Các tài liệu và hồ sơ liên quan: SOP đánh giá độ đồng đều nhiệt độ trong kho hiện hành.',AL.JUSTIFIED),it('b.','Biên soạn và ban hành tài liệu đánh giá.'),it('c.','Tập huấn nhân sự tham gia đánh giá.'));
-    ch.push(P([R('3. Phương pháp tiến hành:',{b:1}),R(' theo SOP.GSP.13 hiện hành.')],S3),P([R('4. Kết quả thẩm định:',{b:1}),R(' Xem phiếu kết quả đánh giá độ đồng đều nhiệt độ đô mã số ĐĐNĐ.01')],Object.assign({al:AL.JUSTIFIED},S3)));
+    ch.push(P([R('3. Phương pháp tiến hành:',{b:1}),R(' theo SOP.GSP.13 hiện hành.')],S3),P([R('4. Kết quả thẩm định:',{b:1}),R(' Xem phiếu kết quả đánh giá độ đồng đều nhiệt độ mã số ĐĐNĐ.01')],Object.assign({al:AL.JUSTIFIED},S3)));
     ch.push(P(f?[R('6. Nhận xét & Đánh giá',{b:1})]:[R('6. Nhận xét & Đánh giá (cần ghi rõ với điều kiện thường và tủ lạnh):',{b:1})],S3));
     const fl=s=>String(s.floor).replace(/^t/,'T'),where=f?`${fl(ts)}, ${ts.pos}${/^Mặt/.test(ts.pos)?' tủ lạnh':''}`:'';
     ch.push(bl([R(allOk?(f?'Nhiệt độ tất cả các vị trí đều đạt trong khoảng ':'Đạt'):'Có vị trí KHÔNG đạt giới hạn cho phép, cần xử lý trước khi đưa vào sử dụng'),...(allOk&&f?deg('2-8'):[]),R(allOk&&f?'.':'')].filter(x=>x)));
