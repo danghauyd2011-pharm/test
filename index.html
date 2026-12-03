@@ -112,13 +112,19 @@ const F124=[['tầng 1','Mặt cửa'],['tầng 1','Mặt lưng'],['tầng 2','M
 const NOTE_N='Ds. Nguyễn Đăng Hậu', CHIEF_F='Ds. CKII. Trần Thị Đảm';
 const nk=(o)=>Object.assign({type:'normal',maxDelta:0,chief:'Trần Thị Đảm',head:'Nguyễn Đăng Hậu',check:'Nguyễn Đăng Hậu',start:'',end:''},o);
 const fk=(id,short,name,unit,sens,who,door)=>({id,short,type:'fridge',name,unit,sensors:sens,maxDelta:0,check:NOTE_N,doer:'Ds. '+who,head:'Ds. '+who,chief:CHIEF_F,door:door||'Cửa tủ lạnh',start:'',end:''});
+const RC='Elitech RC-61',G6='Elitech GSP-6',G6P='Elitech GSP-6Pro',GM='GSM-10';
+const NOCAL='Chưa hiệu chuẩn – tạm tắt';
+const INV0=()=>[[RC,'EFF184200603'],[RC,'EFF182300533'],[RC,'EFF184200608'],[RC,'EFF184200606'],[RC,'EFF185F00187'],[RC,'EFF213100146'],[RC,'EFF185F00188',NOCAL],[RC,'EFF182300529',NOCAL],
+ [G6,'EFG24A104452'],[G6,'EFG24A104453'],[G6,'EFG24A104390'],
+ [G6P,'EFT25A101904'],[G6P,'EFT25A101910'],[G6P,'EFT261100758'],[G6P,'EFT25A101897'],[G6P,'EFT25A101907'],[G6P,'EFT261100757'],[G6P,'EFT25A101908'],
+ [GM,'190925GSM0089640'],[GM,'190925GSM0089654']].map(x=>({model:x[0],code:x[1],note:x[2]||'',on:!x[2]}));
 function defaults(){
- return {range:{s:'2026-08-03T07:30',e:'2026-09-30T23:59'},kho:[
+ return {range:{s:'2026-08-03T07:30',e:'2026-09-30T23:59'},inv:INV0(),kho:[
   nk({id:'k1',short:'NoiTru',name:'Kho thuốc nội trú',unit:'Kho thuốc nội trú',doer:'Dương Thị Diệu Oanh;Phạm Thị Hoài Thương;Huỳnh Thị Hồng Vân;Trần Thị Tú Huyền',
    sensors:[...g3(0,'Kệ 3, thuốc kháng sinh KSĐB'),...g3(1,'Pallet 3, thuốc kháng sinh nhóm betalactam','Tầng lửng phía trên pallet 3, thuốc KS nhóm betalactam'),...g3(2,'Kệ 5, thuốc kháng sinh khác nhóm betalactam','Tầng lửng phía trên kệ 5, thuốc KS khác nhóm betalactam'),...g3(3,'Kệ 10, thuốc độc','Tầng lửng phía trên kệ 10, thuốc độc'),...g3(4,'Pallet 8, thuốc độc','Tầng lửng phía trên pallet 8, thuốc độc'),...g3(5,'Tủ 3, thuốc viên')]}),
-  nk({id:'k2',short:'PhongMo',name:'Kho dược phòng mổ',unit:'Kho dược phòng mổ',doer:'Lê Nhật Phương',
+  nk({id:'k2',mark:'X',short:'PhongMo',name:'Kho dược phòng mổ',unit:'Kho dược phòng mổ',doer:'Lê Nhật Phương',
    sensors:[...g3(0,'Góc phòng, khu vực bảo quản thuốc độc'),...g3(1,'Gần tủ thuốc nghiên cứu'),...g3(2,'Gần cửa ra vào'),...g3(3,'Tủ nghiện –hướng thần'),...g3(4,'Tủ thuốc độc'),...g3(5,'Góc phòng, khu vực bảo quản thuốc kháng sinh')]}),
-  nk({id:'k3',short:'VacXin',name:'Kho Vắc xin',unit:'Kho vắc xin',doer:'Huỳnh Thị Hồng Vân',
+  nk({id:'k3',mark:'X',short:'VacXin',name:'Kho Vắc xin',unit:'Kho vắc xin',doer:'Huỳnh Thị Hồng Vân',
    sensors:[...g3(0,'Góc phòng, khu vực bảo quản vắc xin'),...g3(1,'Bên phải cửa ra vào'),...g3(2,'Bên trái cửa ra vào'),...g3(3,'Khu vực bảo quản thuốc chương trình')]}),
   fk('f1','TL_KhangSinh','Kho thuốc nội trú - Tủ lạnh kháng sinh','Tủ lạnh kháng sinh',fr(F135),'Dương Thị Diệu Oanh'),
   fk('f2','TL_ThuocDoc','Kho thuốc nội trú - Tủ lạnh thuốc độc','Tủ lạnh thuốc độc',fr(F135),'Huỳnh Thị Hồng Vân'),
@@ -141,21 +147,37 @@ const vn=n=>String(n).replace('.',',');
 /* ===================== SẮP XẾP CHỐNG CHỒNG CHÉO ===================== */
 const codesOf=k=>new Set(k.sensors.map(s=>(s.code||'').trim().toUpperCase()).filter(Boolean));
 const share=(a,b)=>{const A=codesOf(a);for(const c of codesOf(b))if(A.has(c))return true;return false};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const modelOf=c=>{const x=(S.inv||[]).find(v=>v.code.trim().toUpperCase()===String(c).trim().toUpperCase());return x?x.model:''};
+function pickSensors(free,n){            // ưu tiên cùng loại: lấy trọn 1 loại nếu đủ, nếu không thì lấy loại đông nhất trước
+  const g={};free.forEach(x=>(g[x.model]=g[x.model]||[]).push(x));let ms=Object.keys(g),out=[];
+  const fit=ms.filter(m=>g[m].length>=n);
+  if(fit.length)out=shuf(g[shuf(fit)[0]]).slice(0,n);
+  else{ms=shuf(ms).sort((a,b)=>g[b].length-g[a].length);for(const m of ms)for(const x of shuf(g[m]))if(out.length<n)out.push(x)}
+  return out.sort((a,b)=>a.model<b.model?-1:a.model>b.model?1:0);   // nhóm cùng loại đứng cạnh nhau (cùng cụm A,B,C…)
+}
 var doArrange=function(silent){
-  const base=new Date(S.range.s).getTime(), gap=30*60000, placed=[];
+  const act=S.inv.filter(x=>x.on&&x.code.trim()),base=new Date(S.range.s).getTime(),gap=30*60000,placed=[],last={},fail=[];
   S.kho.forEach((k,i)=>{
-    let dur=new Date(k.end)-new Date(k.start); if(!(dur>0))dur=7*864e5-15*60000;
-    let t=base+(i%5)*7*60000;
-    for(let g=0;g<500;g++){
-      const c=placed.filter(p=>share(p.k,k)&&t<p.e+gap&&p.s<t+dur+gap);
-      if(!c.length)break; t=Math.max(...c.map(p=>p.e))+gap;
+    const n=k.sensors.length;let dur=new Date(k.end)-new Date(k.start);if(!(dur>0))dur=7*864e5-15*60000;
+    if(n>act.length){fail.push(`${k.unit} (cần ${n}, đang bật ${act.length})`);return}
+    const b0=base+(i%5)*7*60000;
+    const cands=[...new Set([b0,...placed.map(p=>p.s),...placed.map(p=>p.e+gap)])].filter(t=>t>=b0).sort((x,y)=>x-y);
+    let t=null,free=null;
+    for(const c of cands){const f=act.filter(x=>!placed.some(p=>p.codes.has(x.code)&&c<p.e+gap&&p.s<c+dur+gap));if(f.length>=n){t=c;free=f;break}}
+    const ch=pickSensors(free,n);
+    for(let p=0;p<n;p++){                 // tránh để 1 nhiệt kế lặp lại đúng số thứ tự vị trí của lần trước
+      if(last[ch[p].code]!==p)continue;
+      for(let q=0;q<n;q++){if(q!==p&&last[ch[q].code]!==p&&last[ch[p].code]!==q&&ch[q].model===ch[p].model){[ch[p],ch[q]]=[ch[q],ch[p]];break}}
     }
-    t=Math.ceil(t/60000)*60000; placed.push({k,s:t,e:t+dur});
-    k.start=toLocal(new Date(t)); k.end=toLocal(new Date(t+dur)); delete cache[k.id];
+    ch.forEach((x,p)=>{k.sensors[p].code=x.code;last[x.code]=p});
+    t=Math.ceil(t/60000)*60000;placed.push({k,s:t,e:t+dur,codes:new Set(ch.map(x=>x.code))});
+    k.start=toLocal(new Date(t));k.end=toLocal(new Date(t+dur));delete cache[k.id];
   });
-  save(); if(silent)return; render();
-  const last=Math.max(...placed.map(p=>p.e)), lim=new Date(S.range.e).getTime();
-  last>lim?say('Đã sắp xếp, nhưng kho cuối kết thúc '+fmtVN(new Date(last))+' – vượt khung thời gian. Hãy mở rộng khung hoặc rút ngắn thời gian đo.',false):say('Đã sắp xếp xong: không còn nhiệt kế nào bị trùng thời gian. Kết thúc kho cuối: '+fmtVN(new Date(last)),true);
+  save();if(silent)return;render();
+  if(fail.length){say('Không đủ nhiệt kế cho: '+fail.join('; ')+'. Hãy bật thêm nhiệt kế ở tab "Nhiệt kế".',false);return}
+  const lastE=Math.max(...placed.map(p=>p.e)),lim=new Date(S.range.e).getTime();
+  lastE>lim?say('Đã gán nhiệt kế, nhưng kho cuối kết thúc '+fmtVN(new Date(lastE))+' – vượt khung thời gian. Bật thêm nhiệt kế hoặc mở rộng khung.',false):say('Đã xếp lịch & gán nhiệt kế ngẫu nhiên: không trùng giờ. Kết thúc kho cuối: '+fmtVN(new Date(lastE)),true);
 }
 ;function conflicts(){
   const r=[];
@@ -219,103 +241,164 @@ function expXlsx(list,fname){
 }
 const posText=(k,s)=>k.type==='fridge'?`${s.floor} – ${s.pos}`:`${s.desc} (cao ${s.h}m)`;
 
-/* ===================== XUẤT WORD ===================== */
+/* ===================== SƠ ĐỒ VẼ BẰNG CODE (khớp file gốc) ===================== */
+const DIAGN={k1:'nt',k2:'pm',k3:'vx'}, DIAGF={f1:'5',f2:'5',f3:'5',f4:'5',f5:'4',f8:'4',f6:'vx1',f7:'vx2'};
+function drawDiag(k){
+  const S=4,cv=document.createElement('canvas'),fr=k.type==='fridge',OR='#ED7D31',FONT='"Times New Roman","Liberation Serif",serif';
+  let W,H,draw;
+  const circ=(c,x,y,lb,col,r)=>{r=r||12;c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=3;c.shadowOffsetY=1.5;c.fillStyle=OR;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.restore();c.strokeStyle='#F4B183';c.lineWidth=1.5;c.beginPath();c.arc(x,y,r,0,7);c.stroke();
+    if(lb!==''){c.fillStyle=col;c.font=(fr?'':'bold ')+'10px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(lb,x,y+.5)}};
+  const txt=(c,t,x,y,sz,b,al)=>{c.fillStyle='#000';c.font=(b?'bold ':'')+sz+'px '+FONT;c.textAlign=al||'center';c.textBaseline='middle';c.fillText(t,x,y)};
+  if(!fr){
+    const t=k.diag||DIAGN[k.id]||'nt',RW={nt:397,pm:370,vx:386.5}[t]||397,RH=180.5,X=52,Y=10;W=X+RW+6;H=RH+2*Y;
+    const P={nt:[['A',.156,.125],['B',.537,.125],['C',.924,.125],['F',.154,.87],['E',.549,.88],['D',.929,.88]],
+             pm:[['D',.09,.13],['E',.526,.12],['F',.922,.105],['C',.097,.87],['B',.538,.87],['A',.93,.885]],
+             vx:[['A',.09,.12],['D',.91,.12],['B',.095,.88],['C',.935,.87]]}[t]||[];
+    draw=c=>{
+      c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#000';c.lineWidth=1;c.strokeRect(X,Y,RW,RH);
+      const arrow=(my,tx,ty)=>{c.fillStyle='#fff';c.beginPath();c.moveTo(X-28,my-15);c.lineTo(X-2,my-15);c.lineTo(X-2,my-31);c.lineTo(X+10,my);c.lineTo(X-2,my+31);c.lineTo(X-2,my+15);c.lineTo(X-28,my+15);c.closePath();c.fill();c.stroke();
+        txt(c,'Cửa',X+8,ty,12);txt(c,'vào',X+8,ty+15,12)};
+      if(t==='nt'){arrow(Y+46,0,Y+22);c.fillStyle='#fff';c.fillRect(X-28,Y+86,36,69);c.strokeRect(X-28,Y+86,36,69);txt(c,'Cửa cấp phát',X-9,Y+100,12);txt(c,'thuốc',X-9,Y+115,12)}
+      if(t==='pm')arrow(Y+122,0,Y+98);
+      if(t==='vx')arrow(Y+60,0,Y+36);
+      P.forEach(p=>circ(c,X+p[1]*RW,Y+p[2]*RH,p[0],'#000'));
+    };
+  }else{
+    const t=k.dtype||DIAGF[k.id]||'5',keyOf=s=>String(s.floor).replace(/tầng\s*/i,'').trim();
+    if(t==='vx1'){
+      const CW=75.5,HH=26,RH=67;W=CW*6+2;H=HH+2*RH+36;
+      draw=c=>{c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#000';c.lineWidth=1;c.strokeRect(1,1,CW*6,HH+2*RH);
+        c.beginPath();c.moveTo(1,1+HH);c.lineTo(1+CW*6,1+HH);c.moveTo(1,1+HH+RH);c.lineTo(1+CW*6,1+HH+RH);for(let i=1;i<6;i++){c.moveTo(1+i*CW,1+HH);c.lineTo(1+i*CW,1+HH+2*RH)}c.stroke();
+        txt(c,'Cửa tủ vắc xin',W/2,1+HH/2,13,1);
+        for(let n=1;n<=11;n++){const r=n<=6?0:1,cc=(n-1)%6;txt(c,'Giỏ '+n,1+cc*CW+CW/2,1+HH+r*RH+RH/2,13,1)}
+        const seen={0:0,1:0};
+        k.sensors.forEach((s,i)=>{const n=parseInt(String(s.pos).replace(/\D/g,''))||1,r=n<=6?0:1,cc=(n-1)%6,left=!seen[r];seen[r]=1;
+          circ(c,1+cc*CW+(left?15:CW-15),1+HH+r*RH+(r?RH-15:15),String(i+1),'#fff',10)});
+        legend(c,H-18)};
+    }else{
+      const N=(t==='4'?4:5),Wm=232,Wd=36,RH=36;W=Wm+Wd+6;H=N*RH+38;
+      const door=(t==='vx2')?['Cửa','tủ','vắc','xin']:['Cửa','tủ','lạnh'];
+      draw=c=>{c.fillStyle='#fff';c.fillRect(0,0,W,H);c.strokeStyle='#000';c.lineWidth=1;c.strokeRect(1,1,Wm,N*RH);c.strokeRect(1+Wm,1,Wd,N*RH);
+        c.beginPath();for(let i=1;i<N;i++){c.moveTo(1,1+i*RH);c.lineTo(1+Wm,1+i*RH)}c.stroke();
+        for(let r=1;r<=N;r++){const cy=1+(r-.5)*RH;txt(c,'Tầng '+r,1+Wm/2,cy,13,1);
+          k.sensors.forEach((s,i)=>{if(keyOf(s)===String(r))circ(c,/lưng/i.test(s.pos)?1+14:1+Wm-14,cy,String(i+1),'#fff',10.5)})}
+        door.forEach((w,i)=>txt(c,w,1+Wm+Wd/2,1+N*RH/2+(i-(door.length-1)/2)*17,13,1));
+        legend(c,N*RH+22)};
+    }
+    var legend=(c,y)=>{circ(c,W/2-62,y,'','#fff',11);txt(c,'Vị trí đặt nhiệt kế tự ghi',W/2-46,y,12,0,'left')};
+  }
+  cv.width=Math.round(W*S);cv.height=Math.round(H*S);const c=cv.getContext('2d');c.scale(S,S);draw(c);
+  const b=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return {data:u,w:Math.round(W*4/3),h:Math.round(H*4/3)};
+}
+
+/* ===================== XUẤT WORD (khớp bản gốc) ===================== */
 function expWord(list,fname){
-  if(conflicts().length&&!confirm('Đang có nhiệt kế bị chồng chéo thời gian. Vẫn xuất?'))return;
-  const D=docx,F='Times New Roman',W=9065,AL=D.AlignmentType;
-  const R=(t,o={})=>new D.TextRun({text:t,font:F,size:o.sz||26,bold:o.b,italics:o.i,underline:o.u?{}:undefined});
-  const P=(r,o={})=>new D.Paragraph({children:Array.isArray(r)?r:[R(r,o)],alignment:o.al,spacing:{before:o.bf||0,after:o.af===undefined?120:o.af,line:o.line},indent:o.ind,pageBreakBefore:o.pb,keepNext:o.kn,tabStops:o.tabs});
+  if(conflicts().length&&!confirm('Đang có nhiệt kế bị chồng chéo thời gian. Vẫn xuất?'))return Promise.resolve();
+  const D=docx,F='Times New Roman',AL=D.AlignmentType,LR=D.LineRuleType.AUTO;
   const bd={style:D.BorderStyle.SINGLE,size:4,color:'000000'},BD={top:bd,bottom:bd,left:bd,right:bd};
-  const nb={style:D.BorderStyle.NONE,size:0,color:'FFFFFF'},NB={top:nb,bottom:nb,left:nb,right:nb};
-  const C=(t,w,o={})=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},columnSpan:o.cs,rowSpan:o.rs,verticalAlign:D.VerticalAlign.CENTER,borders:o.nb?NB:BD,
-    children:(Array.isArray(t)?t:[t]).map(x=>P(String(x),{sz:o.sz||22,b:o.b,al:o.al||AL.CENTER,af:0}))});
-  const TR=(c,h)=>new D.TableRow({children:c,cantSplit:true,height:{value:h||400,rule:D.HeightRule.ATLEAST}});
-  const T=(rows,cols,al)=>new D.Table({rows,columnWidths:cols,width:{size:cols.reduce((a,b)=>a+b,0),type:D.WidthType.DXA},layout:D.TableLayoutType.FIXED,alignment:al,margins:{top:30,bottom:30,left:80,right:80}});
-  const head=(code,pb)=>[P([R('BỆNH VIỆN ĐÀ NẴNG'),...(code?[R('\t'+code)]:[])],{pb,af:0,tabs:[{type:D.TabStopType.RIGHT,position:W}]}),P('KHOA DƯỢC',{b:1,u:1,ind:{left:360},af:240})];
-  const sections=list.map(k=>{
-    const d=getData(k); if(!d)throw new Error('data');
-    const f=k.type==='fridge', ch=[];
-    // ---------- TRANG 1 ----------
-    ch.push(...head('ĐĐNĐ.01'));
-    ch.push(P('PHIẾU KẾT QUẢ ĐÁNH GIÁ ĐỒNG ĐỀU NHIỆT ĐỘ',{b:1,al:AL.CENTER,bf:120,af:300}));
-    ch.push(P(k.name,{b:1,af:60}),P(f?'Điều kiện 2-8°C':'Điều kiện thường',{b:1,af:200}));
-    ch.push(P(f?'Bảng 1. Mô tả vị trí đặt các nhiệt kế tự ghi trong tủ lạnh':'Bảng 1. Mô tả vị trí đặt các nhiệt kế tự ghi tại kho',{b:f,al:AL.CENTER,sz:f?24:22,af:160}));
-    const c1=f?[1100,2500,1400,2200,1865]:[700,1800,1000,4765,800];
-    const h1=f?['Stt vị trí','Mã số','Tầng','Vị trí','Ghi chú']:['Stt','Mã số','Độ cao (mét)','Mô tả vị trí đặt','Ghi chú'];
-    const r1s=[TR(h1.map((t,i)=>C(t,c1[i],{b:1})),420)];
-    k.sensors.forEach((s,i)=>r1s.push(TR((f?[i+1,s.code,s.floor,s.pos,s.note||'']:[i+1,s.code,s.h,s.desc,s.note||'']).map((t,j)=>C(t,c1[j],{al:(!f&&j==3)?AL.LEFT:AL.CENTER,sz:20})),340)));
-    ch.push(T(r1s,c1));
-    ch.push(P(f?'Mô tả vị trí đặt nhiệt kế tự ghi trong tủ lạnh':'Sơ đồ mô tả vị trí đặt nhiệt kế tự ghi',{b:1,al:AL.CENTER,bf:360,af:160,kn:1}));
-    ch.push(f?diagFridge(k):diagRoom(k));
-    // ---------- TRANG 2 ----------
-    ch.push(P(f?'Bảng 2. Kết quả đánh giá độ đồng đều nhiệt độ trong tủ lạnh':'Bảng 2. Kết quả đánh giá độ đồng đều nhiệt độ trong kho',{b:f,al:AL.CENTER,sz:f?24:22,pb:1,af:200}));
-    const c2=[900,1300,1300,1400,1700,1100,1365];
-    const r2=[TR([C('Vị trí',c2[0],{b:1,rs:2}),C('Nhiệt độ thấp nhất',c2[1],{b:1,rs:2}),C('Nhiệt độ cao nhất',c2[2],{b:1,rs:2}),C('Nhiệt độ trung bình',c2[3],{b:1,rs:2}),C('Chênh lệch nhiệt độ cao nhất và thấp nhất',c2[4],{b:1,rs:2}),C('Trong giới hạn cho phép',c2[5]+c2[6],{b:1,cs:2})],500),
-              TR([C('Đạt',c2[5],{b:1}),C('Không đạt',c2[6],{b:1})],500)];
-    d.stats.forEach((x,i)=>r2.push(TR([i+1,vn(x.mn),vn(x.mx),x.avg.toFixed(1).replace('.',','),vn(x.dt),x.ok?'x':'',x.ok?'':'x'].map((t,j)=>C(t,c2[j])),360)));
-    r2.push(TR([C('Ngày giờ bắt đầu đánh giá: '+fmtVN(d.start),W,{cs:7})],400),TR([C('Ngày giờ kết thúc đánh giá: '+fmtVN(d.end),W,{cs:7})],400));
-    ch.push(T(r2,c2));
-    ch.push(P('',{af:200}));
-    ch.push(sign('Người kiểm tra','Người thực hiện',k.check,k.doer,700));
-    // ---------- TRANG 3 ----------
-    ch.push(...head(f?'ĐĐNĐ.02':'',true));
-    ch.push(P('BÁO CÁO ĐÁNH GIÁ',{b:1,al:AL.CENTER,bf:120,af:0}),P(f?'ĐỘ ĐỒNG ĐỀU NHIỆT ĐỘ TRONG TỦ LẠNH':'ĐỘ ĐỒNG ĐỀU NHIỆT ĐỘ TRONG KHO',{b:1,al:AL.CENTER,af:240}));
-    const top=d.stats[d.top], ts=k.sensors[d.top], p=d.top+1, allOk=d.stats.every(x=>x.ok);
-    const H=t=>P(t,{b:1,af:100,bf:100}), Tx=(t,i)=>P(t,{al:AL.JUSTIFIED,ind:i,af:100});
-    ch.push(H('1. Mục đích yêu cầu:'),Tx(`Nhằm đánh giá đồng đều nhiệt độ ${f?'tủ lạnh':'trong kho'}, đồng thời xác định vị trí để đặt nhiệt kế tự ghi.`,{firstLine:567}));
-    ch.push(H('2. Chuẩn bị trước thẩm đinh:'),Tx('a. Các tài liệu và hồ sơ liên quan: SOP đánh giá độ đồng đều nhiệt độ trong kho hiện hành.'),Tx('b. Biên soạn và ban hành tài liệu đánh giá.'),Tx('c. Tập huấn nhân sự tham gia đánh giá.'));
-    ch.push(P([R('3. Phương pháp tiến hành: ',{b:1}),R('theo SOP.GSP.13 hiện hành.')],{af:100,bf:100}));
-    ch.push(P([R('4. Kết quả thẩm định: ',{b:1}),R('Xem phiếu kết quả đánh giá độ đồng đều nhiệt đô mã số ĐĐNĐ.01')],{af:100,bf:100,al:AL.JUSTIFIED}));
-    ch.push(H('6. Nhận xét & Đánh giá:'));
-    const lim=f?'2-8°C':'điều kiện thường';
-    ch.push(Tx(allOk?(f?`-   Nhiệt độ tất cả các vị trí đều đạt trong khoảng ${lim}.`:'-   Đạt'):'-   Có vị trí KHÔNG đạt giới hạn cho phép, cần xử lý trước khi đưa vào sử dụng.'));
-    ch.push(Tx(`-   Vị trí có nhiệt độ dao động nhiều nhất là vị trí ${p}${f?` (${ts.floor.replace(/^t/,'T')}, ${ts.pos}).`:'.'}`));
-    ch.push(H('7. Kết luận & Đề nghị:'));
-    ch.push(Tx(`${f?'-   ':''}${k.unit} ${allOk?'được đưa vào sử dụng.':'chưa đủ điều kiện đưa vào sử dụng.'}`));
-    ch.push(P([R(`${f?'-   ':''}Phải đặt nhiệt ẩm kế (${lim}) ở vị trí ${p}: `),R(f?`${ts.floor.replace(/^t/,'T')}, ${ts.pos}${/^Mặt/.test(ts.pos)?' tủ lạnh':''}.`:`${ts.desc}, độ cao ${vn(ts.h)}m.`,{b:1,i:!f})],{af:300,al:AL.JUSTIFIED}));
-    ch.push(sign('Trưởng khoa Dược','Phụ trách kho',k.chief,k.head,900));
-    return {properties:{page:{size:{width:11906,height:16838},margin:{top:1140,right:1134,bottom:1140,left:1707}}},children:ch};
-  });
-  function sign(l,r,nl,nr,gap){
+  const sections=[];
+  for(const k of list){
+    const d=getData(k);if(!d)return Promise.resolve();
+    const f=k.type==='fridge',SZ=f?26:28;
+    const R=(t,o={})=>new D.TextRun({text:t,font:F,size:o.sz||SZ,bold:o.b,italics:o.i,superScript:o.sup,color:'000000'});
+    const TB=()=>new D.TextRun({children:[new D.Tab()],font:F,size:SZ});
+    const P=(r,o={})=>new D.Paragraph({children:Array.isArray(r)?r:[R(r,o)],alignment:o.al,spacing:{before:o.bf||0,after:o.af||0,line:o.ln,lineRule:LR},indent:o.ind,pageBreakBefore:o.pb,keepNext:o.kn,tabStops:o.tabs});
+    const deg=(pre,b)=>[R(pre,{b}),R('o',{b,sup:1}),R('C',{b})];
+    const cell=(t,w,o={})=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},columnSpan:o.cs,rowSpan:o.rs,verticalAlign:o.va||D.VerticalAlign.CENTER,borders:BD,
+      children:[P(String(t),{sz:o.sz,b:o.b,al:o.al===undefined?AL.CENTER:o.al,bf:o.bf,af:o.af,ln:o.ln})]});
+    const TR=(c,h)=>new D.TableRow({children:c,cantSplit:true,height:h?{value:h,rule:D.HeightRule.ATLEAST}:undefined});
+    const TBL=(rows,cols)=>new D.Table({rows,columnWidths:cols,width:{size:cols.reduce((a,b)=>a+b,0),type:D.WidthType.DXA},layout:D.TableLayoutType.FIXED,alignment:AL.CENTER,margins:{top:0,bottom:0,left:108,right:108}});
+    const blank=(o)=>P('',Object.assign({},o));
+    const head=(code,kh,pb)=>[new D.Paragraph({pageBreakBefore:pb,tabStops:[{type:D.TabStopType.RIGHT,position:8775}],children:[R('BỆNH VIỆN ĐÀ NẴNG'),...(code?[new D.TextRun({children:[new D.Tab(),code],font:F,size:SZ})]:[])]}),P('KHOA DƯỢC',{b:1,ind:{left:kh}})];
+    const ch=[],cond=f?'2-8':'';
+    /* ---- TRANG 1 ---- */
+    ch.push(...head('ĐĐNĐ.01',f?490:492),blank({b:1,al:AL.CENTER}),P('PHIẾU KẾT QUẢ ĐÁNH GIÁ ĐỒNG ĐỀU NHIỆT ĐỘ',{b:1,al:AL.CENTER}),blank());
+    ch.push(P(k.name,{b:1,bf:120,af:120,ln:312}));
+    ch.push(P(f?deg('Điều kiện 2-8',1):'Điều kiện thường',{b:1,bf:f?120:0,af:120,ln:312}));
+    ch.push(P(f?'Bảng 1. Mô tả vị trí đặt các nhiệt kế tự ghi trong tủ lạnh':'Bảng 1. Mô tả vị trí đặt các nhiệt kế tự ghi tại kho',{b:f,sz:f?26:24,al:AL.CENTER,af:120,ln:312}));
+    if(f){
+      const c1=[1163,2926,1600,2035,1281],rs=[TR(['Stt vị trí','Mã số','Tầng','Vị trí','Ghi chú'].map((t,i)=>cell(t,c1[i],{b:1,bf:60,af:60,ln:360})),501)];
+      k.sensors.forEach((s,i)=>rs.push(TR([i+1,s.code,s.floor,s.pos,s.note||''].map((t,j)=>cell(t,c1[j],{bf:60,af:60})))));
+      ch.push(TBL(rs,c1),P('',{ind:{firstLine:567}}),blank({al:AL.CENTER,af:120,ln:288}));
+    }else{
+      const c1=[828,1803,989,5947,809],rs=[TR(['Stt','Mã số','Độ cao (mét)','Mô tả vị trí đặt','Ghi chú'].map((t,i)=>cell(t,c1[i],{sz:24})),501)];
+      k.sensors.forEach((s,i)=>rs.push(TR([i+1,s.code,s.h,s.desc,s.note||''].map((t,j)=>cell(t,c1[j],{sz:24,va:D.VerticalAlign.BOTTOM,al:j===3?AL.LEFT:AL.CENTER})))));
+      ch.push(TBL(rs,c1),blank({af:120,ln:288}));
+    }
+    const dt=f&&(k.dtype||DIAGF[k.id])==='vx1'||f&&(k.dtype||DIAGF[k.id])==='vx2';
+    ch.push(P(f?('Mô tả vị trí đặt nhiệt kế tự ghi trong '+(dt?'tủ vắc xin':'tủ lạnh')):'Sơ đồ mô tả vị trí đặt nhiệt kế tự ghi',{b:1,al:AL.CENTER,af:120,ln:288,kn:1}));
+    const im=drawDiag(k);
+    ch.push(new D.Paragraph({alignment:AL.CENTER,children:[new D.ImageRun({data:im.data,type:'png',transformation:{width:im.w,height:im.h}})]}));
+    /* ---- TRANG 2 ---- */
+    ch.push(P(f?'Bảng 2. Kết quả đánh giá độ đồng đều nhiệt độ trong tủ lạnh':'Bảng 2. Kết quả đánh giá độ đồng đều nhiệt độ trong kho',{b:f,sz:f?26:24,al:AL.CENTER,af:120,ln:f?288:288,pb:1}));
+    const c2=[959,1134,1134,1417,1560,1275,1701],hb=f?{af:120,ln:288}:{ln:276},bb=f?{bf:60,af:60}:{ln:276},mk=k.mark||'x';
+    const H=(t,w,o)=>cell(t,w,Object.assign({b:1},hb,o));
+    const r2=[TR([H('Vị trí',c2[0],{rs:2}),H('Nhiệt độ thấp nhất',c2[1],{rs:2}),H('Nhiệt độ cao nhất',c2[2],{rs:2}),H('Nhiệt độ trung bình',c2[3],{rs:2}),H(f?'Chênh lệch nhiệt độ cao nhất và thấp nhất':'Chênh lệch nhiệt độ cao nhất và thấp nhất',c2[4],{rs:2}),H('Trong giới hạn cho phép',c2[5]+c2[6],{cs:2})],655),TR([H('Đạt',c2[5]),H('Không đạt',c2[6])],f?0:0)];
+    d.stats.forEach((x,i)=>r2.push(TR([i+1,vn(x.mn),vn(x.mx),x.avg.toFixed(1).replace('.',','),vn(x.dt),x.ok?mk:'',x.ok?'':mk].map((t,j)=>cell(t,c2[j],bb)))));
+    const dr=t=>TR([cell(t,9180,{cs:7,al:f?AL.CENTER:AL.LEFT,bf:f?0:120,af:f?120:0,ln:f?288:276})]);
+    r2.push(dr('Ngày giờ bắt đầu đánh giá: '+fmtVN(d.start)),dr('Ngày giờ kết thúc đánh giá: '+fmtVN(d.end)));
+    ch.push(TBL(r2,c2),blank({al:AL.CENTER,ln:288}));
     const sp=s=>String(s||'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
-    return T([TR([C(l,4532,{b:1,nb:1,sz:26}),C(r,4533,{b:1,nb:1,sz:26})],500),TR([C(sp(nl).length?sp(nl):[''],4532,{b:1,nb:1,sz:24}),C(sp(nr).length?sp(nr):[''],4533,{b:1,nb:1,sz:24})],gap)],[4532,4533]);
+    const tline=(cols,texts,b,gap)=>{const kids=[];texts.forEach((t,i)=>{if(i<cols.length)kids.push(new D.Tab());if(t)kids.push(t)});
+      return new D.Paragraph({spacing:{before:gap||0,line:288,lineRule:LR},tabStops:cols.map(p=>({type:D.TabStopType.CENTER,position:p})),children:[new D.TextRun({children:kids.length?kids:[''],font:F,size:SZ,bold:b})]})};
+    const names=[...sp(k.check),...sp(k.doer)],doers=sp(k.doer),chk=sp(k.check)[0]||'';
+    const multi=doers.length>1,nb=f;
+    const colsL=f?[2160,6750]:[1496,7089];
+    ch.push(tline(colsL,['Người kiểm tra','Người thực hiện'],1));
+    const cN=multi?(f?[2160,4600,7000]:[1822,4696,7646]):(f?[2160,6750]:[1778,7090]);
+    const cells=multi?[chk,...doers]:[chk,doers[0]||''];
+    for(let i=0;i<cells.length;i+=cN.length){
+      for(let g=0;g<(i===0?3:4);g++)ch.push(blank({ln:288}));
+      ch.push(tline(cN,cells.slice(i,i+cN.length),nb));
+    }
+    /* ---- TRANG 3 ---- */
+    ch.push(...head(f?'ĐĐNĐ.02':'',f?490:912).map((p,i)=>p));
+    ch[ch.length-2]=new D.Paragraph({pageBreakBefore:true,tabStops:[{type:D.TabStopType.RIGHT,position:8775}],children:[R('BỆNH VIỆN ĐÀ NẴNG'),...(f?[new D.TextRun({children:[new D.Tab(),'ĐĐNĐ.02'],font:F,size:SZ})]:[])]});
+    ch.push(blank());
+    const top=d.stats[d.top],ts=k.sensors[d.top],p=d.top+1,allOk=d.stats.every(x=>x.ok);
+    const T=f?360:284, S3={bf:120,af:120,ln:312};
+    const hd=(n,t,extra)=>P([R(n+'.',{b:1}),new D.TextRun({children:[new D.Tab()],font:F,size:SZ,bold:1}),R(t,{b:1})].concat(extra||[]),Object.assign({tabs:[{type:D.TabStopType.LEFT,position:T}]},S3));
+    const it=(a,t,al)=>P([R(a),new D.TextRun({children:[new D.Tab()],font:F,size:SZ}),R(t)],Object.assign({al,tabs:[{type:D.TabStopType.LEFT,position:T}]},S3));
+    const bl=(runs)=>P([R('-'),new D.TextRun({children:[new D.Tab()],font:F,size:SZ})].concat(runs),Object.assign({ind:{left:T,hanging:T},tabs:[{type:D.TabStopType.LEFT,position:T}]},S3));
+    ch.push(P('BÁO CÁO ĐÁNH GIÁ',{b:1,al:AL.CENTER,bf:120,af:f?120:0,ln:312}),P(f?'ĐỘ ĐỒNG ĐỀU NHIỆT ĐỘ TRONG TỦ LẠNH':'ĐỘ ĐỒNG ĐỀU NHIỆT ĐỘ TRONG KHO',{b:1,al:AL.CENTER,bf:f?120:0,af:120,ln:312}));
+    ch.push(hd('1','Mục đích yêu cầu:'),P(`Nhằm đánh giá đồng đều nhiệt độ ${f?'tủ lạnh':'trong kho'}, đồng thời xác định vị trí để đặt nhiệt kế tự ghi.`,Object.assign({al:AL.JUSTIFIED,ind:{firstLine:f?360:284}},S3)));
+    ch.push(hd('2','Chuẩn bị trước thẩm đinh:'),it('a.','Các tài liệu và hồ sơ liên quan: SOP đánh giá độ đồng đều nhiệt độ trong kho hiện hành.',AL.JUSTIFIED),it('b.','Biên soạn và ban hành tài liệu đánh giá.'),it('c.','Tập huấn nhân sự tham gia đánh giá.'));
+    ch.push(P([R('3. Phương pháp tiến hành:',{b:1}),R(' theo SOP.GSP.13 hiện hành.')],S3),P([R('4. Kết quả thẩm định:',{b:1}),R(' Xem phiếu kết quả đánh giá độ đồng đều nhiệt độ đô mã số ĐĐNĐ.01')],Object.assign({al:AL.JUSTIFIED},S3)));
+    ch.push(P(f?[R('6. Nhận xét & Đánh giá',{b:1})]:[R('6. Nhận xét & Đánh giá (cần ghi rõ với điều kiện thường và tủ lạnh):',{b:1})],S3));
+    const fl=s=>String(s.floor).replace(/^t/,'T'),where=f?`${fl(ts)}, ${ts.pos}${/^Mặt/.test(ts.pos)?' tủ lạnh':''}`:'';
+    ch.push(bl([R(allOk?(f?'Nhiệt độ tất cả các vị trí đều đạt trong khoảng ':'Đạt'):'Có vị trí KHÔNG đạt giới hạn cho phép, cần xử lý trước khi đưa vào sử dụng'),...(allOk&&f?deg('2-8'):[]),R(allOk&&f?'.':'')].filter(x=>x)));
+    ch.push(bl([R('Vị trí có nhiệt độ dao động nhiều nhất là '),R('vị trí '+p,{b:1}),R(f?` (${where}).`:'.')]));
+    ch.push(P([R('7. Kết luận & Đề nghị:',{b:1})],S3));
+    const un=`${k.unit} ${allOk?'được đưa vào sử dụng.':'chưa đủ điều kiện đưa vào sử dụng.'}`;
+    ch.push(f?bl([R(un)]):P(un,S3));
+    const end=f?[R('Phải đặt nhiệt ẩm kế (điều kiện '),...deg('2-8'),R('C) ở vị trí: '),R(where+'.',{b:1})]:[R(`Phải đặt nhiệt ẩm kế (điều kiện thường) ở Vị trí ${p}: `),R(`${ts.desc}, độ cao ${vn(ts.h)}m.`,{b:1,i:1})];
+    if(f){end.splice(0,end.length,R('Phải đặt nhiệt ẩm kế (điều kiện '),R('2-8'),R('o',{sup:1}),R('C) ở vị trí: '),R(where+'.',{b:1}))}
+    ch.push(f?bl(end):P(end,S3));
+    ch.push(blank());
+    const c3=f?[2259,7398]:[1530,7042];
+    ch.push(tline(c3,['Trưởng khoa Dược','Phụ trách kho'],1));
+    for(let g=0;g<3;g++)ch.push(blank({ln:288}));
+    ch.push(tline(c3,[k.chief,k.head],f));
+    sections.push({properties:{page:{size:{width:11906,height:16838},margin:{top:1140,right:1134,bottom:1140,left:1707}}},children:ch});
   }
-  function diagRoom(k){
-    const L=[...new Set(k.sensors.map(s=>s.note).filter(Boolean))], h=Math.ceil(L.length/2), top=L.slice(0,h), bot=L.slice(h).reverse(), n=Math.max(top.length,bot.length)||1, dw=1900, cw=Math.floor((W-dw)/n);
-    const cell=(t,o)=>C(t,cw,Object.assign({b:1,sz:32},o||{}));
-    const row=a=>TR(Array.from({length:n},(_,i)=>cell(a[i]||'')),900);
-    const r0=TR([C(['Cửa vào','','Cửa cấp phát thuốc'],dw,{rs:2,sz:20}),...Array.from({length:n},(_,i)=>cell(top[i]||''))],900);
-    const r1=TR(Array.from({length:n},(_,i)=>cell(bot[i]||'')),900);
-    return T([r0,r1],[dw,...Array(n).fill(cw)]);
-  }
-  function diagFridge(k){
-    const key=s=>String(s.floor).replace(/tầng\s*/i,'').trim(), num=k.sensors.every(s=>/^\d+$/.test(key(s)));
-    const fl=num?Array.from({length:Math.max(...k.sensors.map(s=>+key(s)))},(_,i)=>String(i+1)):[...new Set(k.sensors.map(key))];
-    const cw=[1100,4000,1100,1500];
-    const rows=fl.map((f,ri)=>{
-      const ss=k.sensors.map((s,i)=>({s,i:i+1})).filter(x=>key(x.s)===f), lb=ss.filter(x=>/lưng/i.test(x.s.pos)).map(x=>x.i).join(', '), rb=ss.filter(x=>!/lưng/i.test(x.s.pos)).map(x=>x.i).join(', ');
-      const cells=[C(lb,cw[0],{b:1}),C('Tầng '+f,cw[1],{b:1}),C(rb,cw[2],{b:1})];
-      if(ri===0)cells.push(C(k.door||'Cửa tủ lạnh',cw[3],{b:1,rs:fl.length}));
-      return TR(cells,720);
-    });
-    return T(rows,cw,AL.CENTER);
-  }
-  const doc=new D.Document({creator:'Khoa Dược',title:'Báo cáo đánh giá độ đồng đều nhiệt độ',styles:{default:{document:{run:{font:F,size:26}}}},sections});
+  const doc=new D.Document({creator:'Khoa Dược',title:'Báo cáo đánh giá độ đồng đều nhiệt độ',styles:{default:{document:{run:{font:F,size:28}}}},sections});
   return D.Packer.toBlob(doc).then(b=>{dl(b,fname);say('Đã xuất Word: '+fname,true)}).catch(e=>say('Lỗi xuất Word: '+e.message,false));
 }
 function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 
 /* ===================== LƯU TRỮ TỪNG KHO ===================== */
-const SK='khoapp2_';let savedAt='';
+const SK='khoapp3_';let savedAt='';
 function load(){
   S=defaults();let any=false;
   try{const r=JSON.parse(localStorage.getItem(SK+'range'));if(r&&r.s){S.range=r;any=true}}catch(e){}
+  try{const v=JSON.parse(localStorage.getItem(SK+'inv'));if(v&&v.length){S.inv=v;any=true}}catch(e){}
   S.kho=S.kho.map(k=>{try{const o=JSON.parse(localStorage.getItem(SK+'k_'+k.id));if(o&&o.sensors){any=true;return o}}catch(e){}return k});
   if(!any)doArrange(true);else save();
 }
 function save(id){
   try{ if(id){localStorage.setItem(SK+'k_'+id,JSON.stringify(K(id)))}
-    else{localStorage.setItem(SK+'range',JSON.stringify(S.range));S.kho.forEach(k=>localStorage.setItem(SK+'k_'+k.id,JSON.stringify(k)))}
+    else{localStorage.setItem(SK+'range',JSON.stringify(S.range));localStorage.setItem(SK+'inv',JSON.stringify(S.inv));S.kho.forEach(k=>localStorage.setItem(SK+'k_'+k.id,JSON.stringify(k)))}
     const d=new Date();savedAt=pad(d.getHours())+':'+pad(d.getMinutes());const e=$('saved');if(e)e.textContent='💾 Đã lưu '+savedAt}catch(e){}
 }
 let tt;function say(t,ok){const e=$('toast');e.textContent=t;e.className='on '+(ok?'ok':'bad');clearTimeout(tt);tt=setTimeout(()=>e.className='',ok?3500:7000)}
@@ -342,7 +425,10 @@ function hints(k){
   }
   conflicts().filter(c=>c.a===k||c.b===k).forEach(c=>{const o=c.a===k?c.b:c.a;
     const sug=new Date(o.start)<=s?'dời bắt đầu sau '+fmtVN(new Date(new Date(o.end).getTime()+30*60000)):'dời kết thúc trước '+fmtVN(new Date(new Date(o.start).getTime()-30*60000));
-    h.push(['w',`Trùng giờ với "${o.name}" (dùng chung mã ${c.cs.slice(0,2).join(', ')}${c.cs.length>2?'…':''}). Hãy ${sug}, hoặc bấm "Sắp xếp tự động" ở tab Lịch.`])});
+    h.push(['w',`Trùng giờ với "${o.name}" (dùng chung mã ${c.cs.slice(0,2).join(', ')}${c.cs.length>2?'…':''}). Hãy ${sug}, hoặc bấm "Xếp lịch & gán nhiệt kế" ở tab Lịch.`])});
+  const unk=k.sensors.map((x,i)=>x.code.trim()&&!modelOf(x.code)?i+1:0).filter(Boolean);if(unk.length)h.push(['w',`Mã ở vị trí ${unk.join(', ')} không có trong tab Nhiệt kế.`]);
+  const off=k.sensors.filter(x=>(S.inv.find(v=>v.code===x.code)||{on:1}).on===false).length;if(off)h.push(['w',`${off} nhiệt kế đang bị tắt (chưa hiệu chuẩn) nhưng vẫn được gán – bấm "Xếp lịch & gán nhiệt kế" ở tab Lịch.`]);
+  const mods=[...new Set(k.sensors.map(x=>modelOf(x.code)).filter(Boolean))];if(mods.length>1)h.push(['i','Kho dùng '+mods.length+' loại nhiệt kế: '+mods.join(', ')+' (nhóm cùng loại đã xếp cạnh nhau).']);
   const d=cache[k.id];
   if(!d)h.push(['i','Chưa có dữ liệu. Bấm "Tạo / tạo lại dữ liệu" để xem kết quả; nếu không hài lòng, bấm tạo lại.']);
   else if(d.stats.some(x=>!x.ok))h.push(['w','Có vị trí KHÔNG đạt giới hạn – bấm "Tạo lại dữ liệu".']);
@@ -352,8 +438,8 @@ function hints(k){
 const tipsHtml=h=>h.map(x=>`<div class="tip ${x[0]}"><span>${x[0]==='w'?'⚠️':x[0]==='g'?'':'💡'}</span><span>${x[1]}</span></div>`).join('');
 
 /* ===================== GIAO DIỆN ===================== */
-const MAIN=[['home','🏠','Tổng quan'],['sched','🗓️','Lịch & nhiệt kế'],['normal','🏭','Kho thường'],['fridge','❄️','Tủ lạnh'],['export','📤','Xuất báo cáo'],['cfg','⚙️','Cài đặt']];
-function render(){chrome();$('main').innerHTML=({home:scHome,sched:scSched,normal:scKho,fridge:scKho,export:scExport,cfg:scCfg})[NAV.g]()}
+const MAIN=[['home','🏠','Tổng quan'],['sched','🗓️','Lịch & nhiệt kế'],['inv','🌡️','Nhiệt kế'],['normal','🏭','Kho thường'],['fridge','❄️','Tủ lạnh'],['export','📤','Xuất báo cáo'],['cfg','⚙️','Cài đặt']];
+function render(){chrome();$('main').innerHTML=({home:scHome,sched:scSched,inv:scInv,normal:scKho,fridge:scKho,export:scExport,cfg:scCfg})[NAV.g]()}
 function chrome(){
   const cf=cfIds(), k=NAV.k?K(NAV.k):null;
   $('dnav').innerHTML=`<div class="dsec">Chức năng</div>`+MAIN.map(m=>{
@@ -364,7 +450,7 @@ function chrome(){
   $('nav1').innerHTML=MAIN.map(m=>`<button class="tab ${NAV.g===m[0]?'on':''}" onclick="go('${m[0]}')">${m[1]} ${m[2]}${m[0]==='sched'&&cf.size?'<span class="dot"></span>':''}</button>`).join('');
   const sub=(NAV.g==='normal'||NAV.g==='fridge');$('nav2').style.display=sub?'flex':'none';
   if(sub)$('nav2').innerHTML=kl(NAV.g).map(x=>`<button class="tab ${NAV.g==='fridge'?'fr':''} ${NAV.k===x.id?'on':''}" onclick="go('${NAV.g}','${x.id}')">${E(x.unit)}${cf.has(x.id)?'<span class="dot"></span>':''}</button>`).join('');
-  const T={home:'Tổng quan',sched:'Lịch & nhiệt kế',export:'Xuất báo cáo',cfg:'Cài đặt & sao lưu'};
+  const T={home:'Tổng quan',sched:'Lịch & nhiệt kế',inv:'Kho nhiệt kế',export:'Xuất báo cáo',cfg:'Cài đặt & sao lưu'};
   $('tt').textContent=sub&&k?k.unit:T[NAV.g];
   const b=$('tb');b.textContent=cf.size?`${cf.size} kho trùng giờ`:'Hợp lệ';b.className='bdg '+(cf.size?'r':'g');
 }
@@ -374,7 +460,7 @@ function scHome(){
   return `<div class="hero"><div class="he">BV Đà Nẵng · Khoa Dược</div><div class="ht">Đánh giá độ đồng đều nhiệt độ</div><div class="hs">Phiếu ĐĐNĐ.01 + Báo cáo · Xuất Word &amp; Excel dữ liệu thô</div>
    <div class="hst"><div><b>${S.kho.length}</b><small>Kho / tủ</small></div><div><b>${ns}</b><small>Vị trí đo</small></div><div><b>${last?pad(last.getDate())+'/'+pad(last.getMonth()+1):'—'}</b><small>Kết thúc cuối</small></div><div><b>${cf.size?cf.size:'0'}</b><small>Trùng giờ</small></div></div></div>
   <div class="card"><div class="ch">💡 Gợi ý sử dụng — 5 bước</div><div class="cb"><ol class="steps">
-   <li><span><b>Tab "Lịch & nhiệt kế":</b> chọn khung thời gian (mặc định tháng 8–9/2026), bấm <b>Sắp xếp tự động</b> để các kho dùng chung nhiệt kế không bị trùng giờ.</span></li>
+   <li><span><b>Tab "Lịch & nhiệt kế":</b> chọn khung thời gian (mặc định tháng 8–9/2026), bấm <b>Xếp lịch &amp; gán nhiệt kế</b>: app tự chọn nhiệt kế (ưu tiên cùng loại trong một kho) từ danh sách ở tab <b>Nhiệt kế</b>, không trùng giờ.</span></li>
    <li><span><b>Mở từng kho</b> ở tab "Kho thường" / "Tủ lạnh": kiểm tra mã nhiệt kế, vị trí, người ký. Mọi chỉnh sửa <b>tự lưu riêng cho từng kho</b>.</span></li>
    <li><span>Xem khung <b>Gợi ý</b> màu cam/đỏ ở đầu mỗi kho – app báo thiếu mã, trùng mã, trùng giờ và cách sửa.</span></li>
    <li><span>Bấm <b>Tạo / tạo lại dữ liệu</b> cho đến khi kết quả ưng ý (★ là vị trí dao động nhiều nhất).</span></li>
@@ -391,12 +477,27 @@ function scSched(){
     return `<div class="gr"><div class="gl" title="${E(k.name)}">${E(k.unit)}</div><div class="gt" style="--wk:${wk}%"><div class="gb ${k.type==='fridge'?'fr':''} ${cf.has(k.id)||s<rs||e>re?'x':''}" style="left:${l}%;width:${w}%"></div></div></div>`}).join('');
   const c=conflicts();
   return `<div class="hero or"><div class="he">Lịch đo</div><div class="ht">Khung tháng 8–9/2026</div><div class="hs">Các kho dùng chung mã nhiệt kế sẽ được xếp nối tiếp, không chồng giờ</div></div>
-  <div class="card"><div class="ch">💡 Gợi ý</div><div class="cb">${tipsHtml([['i','Đặt khung thời gian → bấm <b>Sắp xếp tự động</b>. App giữ nguyên thời lượng đo của từng kho và cách nhau 30 phút giữa 2 kho dùng chung nhiệt kế.'],['i','Nếu bạn nhập nhầm ngày ở từng kho, quay lại đây bấm sắp xếp lại; thanh <b>đỏ</b> trên biểu đồ = trùng giờ hoặc ngoài khung.'],...(c.length?[['w',`Đang có ${c.length} cặp kho trùng giờ nhiệt kế.`]]:[['g','✔ Không có nhiệt kế nào bị chồng chéo.']])])}</div></div>
+  <div class="card"><div class="ch">💡 Gợi ý</div><div class="cb">${tipsHtml([['i','Đặt khung thời gian → bấm <b>Xếp lịch &amp; gán nhiệt kế</b> (bấm lại để xáo trộn ngẫu nhiên). App giữ nguyên thời lượng đo của từng kho và cách nhau 30 phút giữa 2 kho dùng chung nhiệt kế.'],['i','Nếu bạn nhập nhầm ngày ở từng kho, quay lại đây bấm xếp lại; thanh <b>đỏ</b> trên biểu đồ = trùng giờ hoặc ngoài khung.'],...(c.length?[['w',`Đang có ${c.length} cặp kho trùng giờ nhiệt kế.`]]:[['g','✔ Không có nhiệt kế nào bị chồng chéo.']])])}</div></div>
   <div class="card"><div class="ch">🗓️ Khung thời gian</div><div class="cb"><div class="grid"><div class="field"><span class="lbl">Từ</span><input class="input" type="datetime-local" id="rs" value="${S.range.s}"></div><div class="field"><span class="lbl">Đến</span><input class="input" type="datetime-local" id="re" value="${S.range.e}"></div></div>
-   <div class="acts" style="margin-top:12px"><button class="btn b1" onclick="setRange();doArrange()">⟳ Sắp xếp tự động</button><button class="btn bg" onclick="setRange();chkNow()">Kiểm tra chồng chéo</button></div></div></div>
+   <div class="acts" style="margin-top:12px"><button class="btn b1" onclick="setRange();doArrange()">⟳ Xếp lịch &amp; gán nhiệt kế ngẫu nhiên</button><button class="btn bg" onclick="setRange();chkNow()">Kiểm tra chồng chéo</button></div></div></div>
   <div class="card"><div class="ch">📊 Biểu đồ lịch đo<small>mỗi vạch = 1 tuần</small></div><div class="cb sc"><div class="gantt"><div class="gh">${hd}</div>${rows}</div></div></div>`;
 }
-function chkNow(){const c=conflicts();c.length?say(`Có ${c.length} cặp kho trùng giờ: `+c.slice(0,3).map(x=>`${x.a.unit} ↔ ${x.b.unit}`).join('; ')+'. Bấm "Sắp xếp tự động".',false):say('✔ Không có nhiệt kế nào bị chồng chéo thời gian.',true);render()}
+function chkNow(){const c=conflicts();c.length?say(`Có ${c.length} cặp kho trùng giờ: `+c.slice(0,3).map(x=>`${x.a.unit} ↔ ${x.b.unit}`).join('; ')+'. Bấm "Xếp lịch & gán nhiệt kế".',false):say('✔ Không có nhiệt kế nào bị chồng chéo thời gian.',true);render()}
+
+/* ---- Nhiệt kế ---- */
+function usage(code){return S.kho.filter(k=>k.start&&k.sensors.some(x=>x.code.trim().toUpperCase()===code.trim().toUpperCase())).map(k=>`${k.unit} (${k.start.slice(8,10)}/${k.start.slice(5,7)}→${k.end.slice(8,10)}/${k.end.slice(5,7)})`)}
+function scInv(){
+  const on=S.inv.filter(x=>x.on),models={};on.forEach(x=>models[x.model]=(models[x.model]||0)+1);
+  const need=Math.max(...S.kho.map(k=>k.sensors.length));
+  const rows=S.inv.map((x,i)=>`<tr><td><input type="checkbox" ${x.on?'checked':''} onchange="setI(${i},'on',this.checked)"></td><td><input class="input" style="min-width:150px" value="${E(x.code)}" oninput="setI(${i},'code',this.value,1)"></td><td><input class="input" style="min-width:130px" list="mdl" value="${E(x.model)}" oninput="setI(${i},'model',this.value,1)"></td><td><input class="input" style="min-width:150px" value="${E(x.note)}" placeholder="Ghi chú" oninput="setI(${i},'note',this.value,1)"></td><td style="font-size:11px;text-align:left">${usage(x.code).map(E).join('<br>')||'<span style="color:var(--t3)">—</span>'}</td><td><button class="btn sm bd" onclick="delI(${i})">✕</button></td></tr>`).join('');
+  return `<div class="hero or"><div class="he">Danh sách nhiệt kế hiện có</div><div class="ht">${S.inv.length} nhiệt kế · ${on.length} đang bật</div><div class="hs">${Object.keys(models).map(m=>m+': '+models[m]).join(' · ')}</div></div>
+  <div class="card"><div class="ch">💡 Gợi ý</div><div class="cb">${tipsHtml([['i','Chỉ nhiệt kế được <b>tick</b> mới được gán vào báo cáo. Các nhiệt kế "Chưa hiệu chuẩn" mình để tắt sẵn – tick lại nếu bạn muốn dùng.'],['i',`Kho lớn nhất cần <b>${need}</b> nhiệt kế cùng lúc; đang bật ${on.length}. Càng nhiều nhiệt kế rảnh thì càng chạy song song được nhiều kho (lịch ngắn hơn).`],on.length<need?['w','Số nhiệt kế đang bật ít hơn số vị trí của kho lớn nhất – không thể xếp lịch.']:['g','✔ Đủ nhiệt kế để xếp lịch.'],['i','Khi gán: ưu tiên cùng một loại trong một kho (cùng cụm A, B, C…), mỗi nhiệt kế chỉ ở 1 kho tại 1 thời điểm (cách nhau 30 phút) và không lặp lại cùng số thứ tự vị trí lần trước.']])}</div></div>
+  <div class="card"><div class="ch">🌡️ Danh sách<small>cột cuối: đang được gán ở kho nào</small></div><div class="cb"><div class="sc"><table><tr><th>Dùng</th><th>Mã</th><th>Loại</th><th>Ghi chú</th><th>Đang gán ở</th><th></th></tr>${rows}</table></div><datalist id="mdl">${[...new Set(S.inv.map(x=>x.model))].map(m=>`<option value="${E(m)}">`).join('')}</datalist>
+  <div class="acts" style="margin-top:12px"><button class="btn sm bg" onclick="addI()">＋ Thêm nhiệt kế</button><button class="btn b1" onclick="doArrange()">⟳ Xếp lịch &amp; gán ngẫu nhiên</button></div></div></div>`;
+}
+function setI(i,f,v,quiet){S.inv[i][f]=v;save();if(!quiet)render()}
+function addI(){S.inv.push({model:'Elitech RC-61',code:'',note:'',on:true});save();render()}
+function delI(i){S.inv.splice(i,1);save();render()}
 /* ---- Kho ---- */
 function heroStats(k){const d=cache[k.id],ok=d?d.stats.filter(x=>x.ok).length:null;
   return `<div><b>${k.sensors.length}</b><small>Nhiệt kế</small></div><div><b>${dur(k)}</b><small>Ngày đo</small></div><div><b>${d?ok+'/'+d.stats.length:'—'}</b><small>Đạt</small></div>`}
@@ -407,7 +508,7 @@ function statsHtml(k){
 function scKho(){
   const k=K(NAV.k),f=k.type==='fridge',id=k.id;
   const inp=(l,fld,ph)=>`<div class="field"><span class="lbl">${l}</span><input class="input" value="${E(k[fld])}" placeholder="${ph||''}" oninput="setK('${id}','${fld}',this.value)"></div>`;
-  const rows=k.sensors.map((s,i)=>`<tr><td>${i+1}</td><td><input class="input" style="min-width:150px" value="${E(s.code)}" placeholder="Mã nhiệt kế" oninput="setS('${id}',${i},'code',this.value)"></td>`+(f?
+  const rows=k.sensors.map((s,i)=>`<tr><td>${i+1}</td><td><input class="input" style="min-width:150px" value="${E(s.code)}" placeholder="Mã nhiệt kế" oninput="setS('${id}',${i},'code',this.value)"></td><td style="white-space:nowrap;font-size:11px;color:var(--t2)">${E(modelOf(s.code)||'—')}</td>`+(f?
    `<td><input class="input" style="width:90px" value="${E(s.floor)}" oninput="setS('${id}',${i},'floor',this.value)"></td><td><input class="input" style="min-width:110px" value="${E(s.pos)}" oninput="setS('${id}',${i},'pos',this.value)"></td>`:
    `<td><input class="input" style="width:64px" value="${E(s.h)}" oninput="setS('${id}',${i},'h',this.value)"></td><td><input class="input" style="min-width:250px" value="${E(s.desc)}" oninput="setS('${id}',${i},'desc',this.value)"></td><td><input class="input" style="width:46px" value="${E(s.note)}" oninput="setS('${id}',${i},'note',this.value)"></td>`)+
    `<td><button class="btn sm bd" onclick="delS('${id}',${i})">✕</button></td></tr>`).join('');
@@ -419,7 +520,7 @@ function scKho(){
    <div class="field"><span class="lbl">Vị trí dao động lớn nhất</span><select class="input" onchange="setK('${id}','maxDelta',this.value)"><option value="0">Tự động (ngẫu nhiên)</option>${k.sensors.map((_,i)=>`<option value="${i+1}"${k.maxDelta==i+1?' selected':''}>Vị trí ${i+1}</option>`).join('')}</select></div></div>
    <div class="acts" style="margin:10px 0"><button class="btn sm bg" onclick="set7('${id}')">Đặt đủ 7 ngày</button><button class="btn sm bg" onclick="nextFree('${id}')">Dời tới giờ trống gần nhất</button></div>
    <div class="grid">${inp('Tên kho/tủ (in trên phiếu)','name')}${inp('Tên dùng trong kết luận','unit')}${inp('Người kiểm tra','check')}${inp('Người thực hiện (ngăn cách bằng ;)','doer')}${inp('Trưởng khoa Dược','chief')}${inp('Phụ trách kho','head')}${f?inp('Nhãn cửa trên sơ đồ','door'):''}</div></div></div>
-  <div class="card"><div class="ch">🌡️ Nhiệt kế &amp; vị trí đặt<small>${k.sensors.length} vị trí · nhập mã tại cột "Mã nhiệt kế"</small></div><div class="cb"><div class="sc"><table><tr><th>Stt</th><th>Mã nhiệt kế</th>${f?'<th>Tầng</th><th>Vị trí</th>':'<th>Độ cao (m)</th><th>Mô tả vị trí đặt</th><th>Ghi chú</th>'}<th></th></tr>${rows}</table></div><div class="acts" style="margin-top:10px"><button class="btn sm bg" onclick="addS('${id}')">＋ Thêm vị trí</button></div></div></div>
+  <div class="card"><div class="ch">🌡️ Nhiệt kế &amp; vị trí đặt<small>${k.sensors.length} vị trí · nhập mã tại cột "Mã nhiệt kế"</small></div><div class="cb"><div class="sc"><table><tr><th>Stt</th><th>Mã nhiệt kế</th><th>Loại</th>${f?'<th>Tầng</th><th>Vị trí</th>':'<th>Độ cao (m)</th><th>Mô tả vị trí đặt</th><th>Ghi chú</th>'}<th></th></tr>${rows}</table></div><div class="acts" style="margin-top:10px"><button class="btn sm bg" onclick="addS('${id}')">＋ Thêm vị trí</button></div></div></div>
   <div class="card"><div class="ch">📈 Kết quả &amp; xuất file</div><div class="cb"><div class="acts" style="margin-bottom:12px"><button class="btn b2" onclick="genOne('${id}')">⟳ Tạo / tạo lại dữ liệu</button><button class="btn b1" onclick="expWord([K('${id}')],'BaoCao_${k.short}_2026.docx')">⭳ Word</button><button class="btn b3" onclick="expXlsx([K('${id}')],'DuLieuTho_${k.short}_2026.xlsx')">⭳ Excel thô</button></div><div id="stats">${statsHtml(k)}</div></div></div>`;
 }
 function refresh(id){const k=K(id);if($('hints'))$('hints').innerHTML=tipsHtml(hints(k));if($('hst'))$('hst').innerHTML=heroStats(k);chrome()}
