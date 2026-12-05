@@ -7,7 +7,7 @@
 :root{--f:'Nunito',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bg:#f0f3f8;--card:#fff;--s2:#f7f8fc;--tx:#0d1b40;--mu:#5a6488;--bd:#e8eaf2;--pr:#1a6fff;--pr2:#00c48c;--ac:#ff6b35;--ok:#00a373;--bad:#ff3b5c;--sh:0 2px 8px rgba(13,27,64,.05);--top:56px}
 :root[data-t=dark]{--bg:#0b1324;--card:#121c33;--s2:#0f1830;--tx:#e8eefc;--mu:#9ba3c0;--bd:#24304d;--pr:#5a9fff;--sh:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
-body{font:14px/1.55 var(--f);background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased;overflow-x:hidden;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+body{font:14px/1.55 var(--f);background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased;overflow-x:hidden;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #ov{display:none;position:fixed;inset:0;z-index:400;background:rgba(13,27,64,.45);backdrop-filter:blur(3px)}#ov.open{display:block;animation:fi .25s}@keyframes fi{from{opacity:0}}
 #drawer{position:fixed;top:0;left:0;z-index:500;width:270px;height:100%;background:linear-gradient(180deg,#0a2152,#0d2f6e 40%,#1045a0);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .3s cubic-bezier(.4,0,.2,1);padding-top:env(safe-area-inset-top);visibility:hidden}#drawer.open{transform:none;visibility:visible;box-shadow:8px 0 40px rgba(0,0,0,.28)}
 .dh{padding:18px;background:rgba(0,0,0,.15);border-bottom:1px solid rgba(255,255,255,.07);display:flex;gap:12px;align-items:center}
@@ -55,6 +55,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid 
 .chips{display:flex;flex-wrap:wrap;gap:5px}.chip{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--bd);background:var(--s2);color:var(--tx);font:700 12px var(--f);cursor:pointer}.chip.cur{outline:2px solid var(--ac)}.chip.done{background:var(--pr);color:#fff;border-color:var(--pr)}.chip.flag{border-color:var(--ac);border-width:3px}
 .timer{font-weight:800;color:var(--ac);font-variant-numeric:tabular-nums}.sec{border:1px solid var(--bd);border-radius:12px;margin:8px 0;overflow:hidden}.sec>summary{padding:11px 12px;cursor:pointer;font-weight:800;color:var(--pr)}.sec>div{padding:0 12px 12px}
 @media print{#top,.inner,#drawer,.np{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;break-inside:avoid}}
+.bbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:150;width:100%;max-width:660px;flex-wrap:nowrap;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 96%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--bd);box-shadow:0 -4px 16px rgba(13,27,64,.08)}
+.bbar .btn,.bbar .btn.sm{margin:0;height:48px;padding:0 8px;font-size:13px;border-radius:12px;flex:1;width:auto;min-width:0}.bbar .btn.fx{flex:none;width:52px}
+.swh{text-align:center;font-size:11px;color:var(--mu);font-weight:600}
 </style></head><body>
 <div id="ov" onclick="drw(0)"></div>
 <aside id="drawer"><div class="dh"><div class="logo">🩺</div><div><b>MEDICAL EXAM MASTER</b><small>Luyện thi cấp cứu</small></div><button class="dx" onclick="drw(0)">✕</button></div>
@@ -148,7 +151,7 @@ function tick(){if(!sess||sess.fin){clearInterval(window.tm);return}
 const fmt=s=>Math.floor(Math.max(s,0)/60)+":"+String(Math.max(s,0)%60).padStart(2,"0");
 const startLearn=(ids,i=0)=>begin("learn",ids,{},Math.max(i,0));
 function head(){const id=sess.ids[sess.i],q=QM[id],n=sess.ids.length;
- return`<div class="np" style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mu)"><span>Câu ${sess.i+1}/${n} • <b>${String(id).padStart(3,"0")}</b> • Phần ${partOf(id).n}</span><span class="timer" id="tmr">${sess.mode=="exam"?fmt(sess.left):sess.mode=="reflex"?sess.o.per+"s":""}</span></div>${bar((sess.i+1)/n*100)}`}
+ return`<div class="np" style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mu)"><span>Câu ${sess.i+1}/${n} • <b>${String(id).padStart(3,"0")}</b> • Phần ${partOf(id).n}</span><span class="timer" id="tmr">${sess.mode=="exam"?fmt(sess.left):sess.mode=="reflex"?sess.o.per+"s":""}</span></div>${bar((sess.i+1)/n*100)}<div class="swh np">👈 Vuốt trái/phải để chuyển câu 👉</div>`}
 function opts(id,showKey){const q=QM[id],pm=sess.perm[id],a=sess.ans[id];
  return pm.map((orig,k)=>{let c="opt";if(showKey){if(orig==q.a)c+=" good";else if(a===orig)c+=" wrong"}else if(a===orig)c+=" sel";
  return`<button class="${c}" onclick="pick('${orig}')"><b>${L[k]}</b><span>${esc(q.o[orig])}</span></button>`}).join("")}
@@ -159,7 +162,7 @@ function draw(){if(!sess)return;const m=sess.mode;if(m=="flash")return drawFlash
  if(m=="reflex")h+=`<div class="tag ai" style="margin-top:8px">Tình huống lâm sàng – chọn hành động phù hợp nhất</div>`;
  h+=`<div class="card" style="margin-top:10px"><p style="font-weight:600;font-size:17px;margin-top:0">${esc(q.q)}</p>${opts(id,show)}</div>`;
  if(show)h+=explain(id);
- h+=`<div class="row np"><button class="btn ghost" onclick="nav(-1)" ${sess.i?"":"disabled"}>◀ Trước</button>${ex?`<button class="btn ghost" onclick="flag()">${sess.flag[id]?"⚑ Bỏ đánh dấu":"⚐ Chưa chắc"}</button>`:`<button class="btn ghost" onclick="fav()">${S.fav.includes(id)?"★":"☆"} Yêu thích</button><button class="btn ghost" onclick="revm()">${S.rev.includes(id)?"🔁 Bỏ ôn lại":"🔁 Cần ôn lại"}</button>`}${sess.i<sess.ids.length-1?`<button class="btn" onclick="nav(1)">Tiếp ▶</button>`:ex?`<button class="btn ac" onclick="if(confirm('Nộp bài?'))submit()">Nộp bài</button>`:`<button class="btn ac" onclick="finish()">Kết thúc</button>`}</div>`;
+ h+=`<div class="row np bbar"><button class="btn ghost" onclick="nav(-1)" ${sess.i?"":"disabled"}>◀ Trước</button>${ex?`<button class="btn ghost" onclick="flag()" style="flex:1.6">${sess.flag[id]?"⚑ Đã đánh dấu":"⚐ Chưa chắc"}</button>`:`<button class="btn ghost fx" onclick="fav()">${S.fav.includes(id)?"★":"☆"}</button><button class="btn ghost fx" onclick="revm()">${S.rev.includes(id)?"🔁 ✓":"🔁"}</button>`}${sess.i<sess.ids.length-1?`<button class="btn" onclick="nav(1)">Tiếp ▶</button>`:ex?`<button class="btn ac" onclick="if(confirm('Nộp bài?'))submit()">Nộp bài</button>`:`<button class="btn ac" onclick="finish()">Kết thúc</button>`}</div>`;
  if(ex)h+=`<div class="card np"><div class="chips">${sess.ids.map((x,k)=>`<button class="chip ${k==sess.i?"cur":""} ${sess.ans[x]!==undefined?"done":""} ${sess.flag[x]?"flag":""}" onclick="sess.i=${k};draw()">${k+1}</button>`).join("")}</div><button class="btn ac" onclick="if(confirm('Nộp bài?'))submit()">Nộp bài</button></div>`;
  if(!ex)h+=noteBox(id);
  app.innerHTML=h;if(ex)window.scrollTo(0,0)}
@@ -192,7 +195,7 @@ function drawResult(){const ids=sess.ids,n=ids.length;const cor=ids.filter(id=>s
 /* --- FLASHCARD --- */
 function drawFlash(){const id=sess.ids[sess.i],q=QM[id];if(sess.i>=sess.ids.length)return;const back=sess.back;
  app.innerHTML=head()+`<div class="fc" style="margin:12px 0" onclick="sess.back=!sess.back;drawFlash()"><div>${back?`<span class="tag src">Mặt sau</span><p><b>Đáp án:</b> ${esc(q.o[q.a])}</p><div class="box">${esc(q.e)}</div><div class="box ai"><span class="tag ai">Mẹo AI biên soạn</span><br>${CHEAT.mnemo}</div><small style="color:var(--mu)">${esc(q.r)}</small>`:`<span class="tag">Mặt trước • chạm để lật</span><p style="font-size:18px;font-weight:600">${esc(q.q)}</p><small style="color:var(--mu)">Hãy tự nhớ lại trước khi lật thẻ (Active Recall)</small>`}</div></div>
- ${back?`<div class="row"><button class="btn sm" style="background:var(--bad);color:#fff" onclick="rate(0)">Chưa nhớ</button><button class="btn sm" style="background:var(--ac);color:#fff" onclick="rate(1)">Khó nhớ</button><button class="btn sm ok" onclick="rate(2)">Đã nhớ</button><button class="btn sm" onclick="rate(3)">Rất chắc</button></div>`:`<div class="row"><button class="btn ghost" onclick="nav(-1);sess.back=false;drawFlash()">◀ Trước</button><button class="btn" onclick="sess.back=true;drawFlash()">Lật thẻ</button></div>`}`}
+ ${back?`<div class="row bbar"><button class="btn sm" style="background:var(--bad);color:#fff" onclick="rate(0)">Chưa nhớ</button><button class="btn sm" style="background:var(--ac);color:#fff" onclick="rate(1)">Khó nhớ</button><button class="btn sm ok" onclick="rate(2)">Đã nhớ</button><button class="btn sm" onclick="rate(3)">Rất chắc</button></div>`:`<div class="row bbar"><button class="btn ghost" onclick="nav(-1);sess.back=false;drawFlash()">◀ Trước</button><button class="btn" onclick="sess.back=true;drawFlash()">Lật thẻ</button></div>`}`}
 function rate(r){const id=sess.ids[sess.i];S.fc[id]=r;const s=S.srs[id]||{box:0};s.box=[0,1,3,5][r];s.due=Date.now()+[0,1,3,14][r]*864e5;S.srs[id]=s;
  if(r==0&&!S.rev.includes(id))S.rev.push(id);save();sess.back=false;if(sess.i<sess.ids.length-1){sess.i++;drawFlash()}else{sess.fin=true;sess.dur=0;app.innerHTML=`<div class="card"><h2>Hoàn thành bộ thẻ 🎉</h2><button class="btn" onclick="go('modes')">Quay lại</button></div>`}}
 /* --- Chế độ ôn câu sai/thông minh/ngẫu nhiên khởi động qua setup + đặc biệt --- */
@@ -232,5 +235,10 @@ R.lookup=()=>{app.innerHTML=`<h2>Tra cứu nhanh</h2><input id="q" type="search"
 function lk(){const t=$("#q").value.trim().toLowerCase(),p=+$("#lp").value;const r=Q.filter(q=>(!p||partOf(q.id).n==p)&&(!t||String(q.id).padStart(3,"0")==t||String(q.id)==t||(q.q+Object.values(q.o).join(" ")+q.e+q.r+q.a+" "+q.o[q.a]).toLowerCase().includes(t)));
  $("#lr").innerHTML=`<small style="color:var(--mu)">${r.length} kết quả</small>`+r.map(q=>`<details class="sec"><summary>${String(q.id).padStart(3,"0")}. ${esc(q.q)}</summary><div>${["A","B","C","D"].map(o=>`<p style="margin:3px 0">${o==q.a?"<b>✔ ":""}${o}. ${esc(q.o[o])}${o==q.a?"</b>":""}</p>`).join("")}<div class="box"><b>Giải thích:</b> ${esc(q.e)}</div><div class="box"><b>Dẫn chứng:</b> ${esc(q.r)}</div><button class="btn sm" onclick="openQ(${q.id})">Mở ở chế độ học</button></div></details>`).join("")}
 function openQ(id){startLearn([id])}
+let _tx=0,_ty=0;
+document.addEventListener("touchstart",e=>{_tx=e.touches[0].clientX;_ty=e.touches[0].clientY},{passive:true});
+document.addEventListener("touchend",e=>{if(!sess||sess.fin||!sess.ids||sess.ids.length<2)return;if(e.target.closest("textarea,input,select,.chips,.inner,#drawer"))return;
+ const dx=e.changedTouches[0].clientX-_tx,dy=e.changedTouches[0].clientY-_ty;
+ if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8){if(sess.mode=="flash")sess.back=false;nav(dx<0?1:-1)}},{passive:true});
 go("home");
 </script></body></html>
